@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzsJJTR_rJG5dvMXkYLRm887NrYbom6c34nc5w3FqvCTxrrPOEyjD9E8nxkKcIG_kH1/exec';
+
   const STORAGE_KEYS = {
     state: 'bbq_kaoshifu_state_v1',
     staffName: 'bbq_kaoshifu_staff_name_v1',
@@ -192,7 +194,8 @@
 
       state.staffName = localStorage.getItem(STORAGE_KEYS.staffName) || '';
       state.payMethod = localStorage.getItem(STORAGE_KEYS.payMethod) || '現金';
-      state.syncUrl = localStorage.getItem(STORAGE_KEYS.syncUrl) || '';
+      const savedSync = localStorage.getItem(STORAGE_KEYS.syncUrl);
+      state.syncUrl = savedSync === null ? DEFAULT_SYNC_URL : (savedSync || DEFAULT_SYNC_URL);
       state.callChecks = JSON.parse(localStorage.getItem(STORAGE_KEYS.callChecks) || '{}');
     } catch {
       state.roundId = makeRoundId(state.roundName);
@@ -1332,9 +1335,9 @@
     el.btnCopyShareLink.addEventListener('click', () => {
       const url = new URL(window.location.href);
       url.search = '';
-      if (state.syncUrl) url.searchParams.set('api', state.syncUrl);
-      if (state.roundName) url.searchParams.set('round', state.roundName);
-      if (state.roundNotice) url.searchParams.set('notice', state.roundNotice);
+      if (state.syncUrl && state.syncUrl !== DEFAULT_SYNC_URL) {
+        url.searchParams.set('api', state.syncUrl);
+      }
       copyText(url.toString(), '已複製門市點餐連結，直接貼到群組讓大家點餐！');
     });
 
