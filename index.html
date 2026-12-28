@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
   <title>BBQ 烤師傅 永吉店｜門市線上點餐系統</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,6 +101,7 @@
         <!-- 右側固定點餐單 (桌面) / 底部展開抽屜 (手機) -->
         <aside class="cart-column" id="cartColumn" aria-label="我的點餐單">
           <div class="cart-panel">
+            <div class="sheet-handle" aria-hidden="true"></div>
             <div class="cart-header">
               <div>
                 <h2 class="section-heading">我的點餐單</h2>
@@ -111,52 +113,68 @@
               </div>
             </div>
 
-            <div class="cart-items" id="cartItems">
-              <p class="empty-hint">請從左側菜單點選想吃的餐點。</p>
-            </div>
+            <div class="cart-scroll-body">
+              <div class="mobile-cart-name-box">
+                <label for="mobileCartNameInput" class="field-label">訂餐人姓名（可加櫃位／樓層）</label>
+                <input
+                  type="text"
+                  id="mobileCartNameInput"
+                  class="text-input"
+                  placeholder="例：2F-小明"
+                  autocomplete="name"
+                  maxlength="24"
+                >
+              </div>
 
-            <div class="cart-note-box">
-              <label for="orderNoteInput" class="field-label">個人備註（選填）</label>
-              <input
-                type="text"
-                id="orderNoteInput"
-                class="text-input"
-                placeholder="例如：飯少、不要蔥、醬少"
-                maxlength="60"
-              >
-              <div class="quick-note-row" id="quickNoteRow" aria-label="常用備註"></div>
-              <div class="pay-method-row">
-                <span class="field-label">付款方式</span>
-                <div class="segmented-control small-seg" role="radiogroup" aria-label="選擇付款方式">
-                  <button type="button" class="seg-btn is-active" data-pay-method="現金" aria-checked="true">現金</button>
-                  <button type="button" class="seg-btn" data-pay-method="轉帳/LINE Pay" aria-checked="false">轉帳 / LINE Pay</button>
+              <div class="cart-items" id="cartItems">
+                <p class="empty-hint">請從左側菜單點選想吃的餐點。</p>
+              </div>
+
+              <div class="cart-note-box">
+                <label for="orderNoteInput" class="field-label">個人備註（選填）</label>
+                <input
+                  type="text"
+                  id="orderNoteInput"
+                  class="text-input"
+                  placeholder="例如：飯少、不要蔥、醬少"
+                  maxlength="60"
+                >
+                <div class="quick-note-row" id="quickNoteRow" aria-label="常用備註"></div>
+                <div class="pay-method-row">
+                  <span class="field-label">付款方式</span>
+                  <div class="segmented-control small-seg" role="radiogroup" aria-label="選擇付款方式">
+                    <button type="button" class="seg-btn is-active" data-pay-method="現金" aria-checked="true">現金</button>
+                    <button type="button" class="seg-btn" data-pay-method="轉帳/LINE Pay" aria-checked="false">轉帳 / LINE Pay</button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="cart-summary">
-              <div class="summary-row">
-                <span>餐點數量</span>
-                <strong class="num" id="cartCount">0 份</strong>
-              </div>
-              <div class="summary-row total-row">
-                <span>小計金額</span>
-                <strong class="num total-price" id="cartTotal">$0</strong>
+              <!-- 目前已送出紀錄快速區 -->
+              <div class="my-submitted-box" id="mySubmittedBox" hidden>
+                <div class="my-submitted-head">
+                  <span id="mySubmittedLabel">你已送出本團點餐</span>
+                  <button type="button" class="text-action" id="btnLoadMyOrder">載入修改</button>
+                </div>
+                <p class="muted-note" id="mySubmittedSummary"></p>
               </div>
             </div>
 
-            <div class="cart-actions">
-              <button type="button" class="btn-primary" id="btnSubmitOrder" disabled>送出我的點餐</button>
-              <button type="button" class="btn-secondary" id="btnCopyMyLine" disabled>複製 LINE 點餐格式</button>
-            </div>
-
-            <!-- 目前已送出紀錄快速區 -->
-            <div class="my-submitted-box" id="mySubmittedBox" hidden>
-              <div class="my-submitted-head">
-                <span id="mySubmittedLabel">你已送出本團點餐</span>
-                <button type="button" class="text-action" id="btnLoadMyOrder">載入修改</button>
+            <div class="cart-footer-sticky">
+              <div class="cart-summary">
+                <div class="summary-row">
+                  <span>餐點數量</span>
+                  <strong class="num" id="cartCount">0 份</strong>
+                </div>
+                <div class="summary-row total-row">
+                  <span>小計金額</span>
+                  <strong class="num total-price" id="cartTotal">$0</strong>
+                </div>
               </div>
-              <p class="muted-note" id="mySubmittedSummary"></p>
+
+              <div class="cart-actions">
+                <button type="button" class="btn-primary" id="btnSubmitOrder" disabled>送出我的點餐</button>
+                <button type="button" class="btn-secondary" id="btnCopyMyLine" disabled>複製 LINE 點餐格式</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -164,12 +182,12 @@
 
       <!-- 手機版底部固定結帳列 -->
       <div class="mobile-cart-bar" id="mobileCartBar">
-        <button type="button" class="mobile-cart-trigger" id="btnMobileCartToggle">
+        <button type="button" class="mobile-cart-trigger is-empty" id="btnMobileCartToggle">
           <span class="mobile-cart-meta">
             <strong id="mobileCartCount">0 份</strong>
             <span class="num mobile-cart-price" id="mobileCartTotal">$0</span>
           </span>
-          <span class="mobile-cart-cta">查看點餐單並送出</span>
+          <span class="mobile-cart-cta" id="mobileCartCta">點選餐點開始訂餐</span>
         </button>
       </div>
     </section>

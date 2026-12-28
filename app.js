@@ -104,6 +104,7 @@
     menuContainer: document.getElementById('menuContainer'),
 
     cartColumn: document.getElementById('cartColumn'),
+    mobileCartNameInput: document.getElementById('mobileCartNameInput'),
     cartStaffPreview: document.getElementById('cartStaffPreview'),
     btnClearCart: document.getElementById('btnClearCart'),
     cartItems: document.getElementById('cartItems'),
@@ -123,6 +124,7 @@
     btnCloseMobileCart: document.getElementById('btnCloseMobileCart'),
     mobileCartCount: document.getElementById('mobileCartCount'),
     mobileCartTotal: document.getElementById('mobileCartTotal'),
+    mobileCartCta: document.getElementById('mobileCartCta'),
 
     roundNameInput: document.getElementById('roundNameInput'),
     roundNoticeInput: document.getElementById('roundNoticeInput'),
@@ -239,6 +241,7 @@
 
   function syncInputsFromState() {
     el.staffNameInput.value = state.staffName;
+    if (el.mobileCartNameInput) el.mobileCartNameInput.value = state.staffName;
     el.roundNameInput.value = state.roundName;
     el.roundNoticeInput.value = state.roundNotice;
     el.roundLockCheckbox.checked = state.locked;
@@ -529,7 +532,7 @@
             : '';
 
           return `
-            <li class="menu-row${selected ? ' is-selected' : ''}">
+            <li class="menu-row menu-row-donburi${selected ? ' is-selected' : ''}">
               <div class="item-info">
                 <div class="item-title-line">
                   <span class="item-name">${escapeHtml(item.name)}</span>
@@ -546,11 +549,12 @@
         } else {
           const qty = getCartQty(item.id, '標準');
           return `
-            <li class="menu-row${qty > 0 ? ' is-selected' : ''}">
+            <li class="menu-row menu-row-single${qty > 0 ? ' is-selected' : ''}">
               <div class="item-info">
                 <div class="item-title-line">
                   <span class="item-name">${escapeHtml(item.name)}</span>
                 </div>
+                <div class="item-price-mobile">$${item.price}</div>
               </div>
               <div class="single-stepper">
                 <span class="item-price-main">$${item.price}</span>
@@ -661,6 +665,19 @@
     } else {
       el.mySubmittedBox.hidden = true;
       el.btnSubmitOrder.textContent = '送出我的點餐';
+    }
+
+    // 更新手機底部固定結帳列狀態
+    el.btnMobileCartToggle.classList.toggle('is-empty', totalCount === 0 && !existing);
+    el.btnMobileCartToggle.classList.toggle('has-submitted', totalCount === 0 && Boolean(existing));
+    if (totalCount > 0) {
+      el.mobileCartCta.textContent = existing ? '查看並更新點餐' : '查看點餐單並送出';
+    } else if (existing) {
+      el.mobileCartCount.textContent = '已送出';
+      el.mobileCartTotal.textContent = `$${existing.total}`;
+      el.mobileCartCta.textContent = '查看或修改我的點餐';
+    } else {
+      el.mobileCartCta.textContent = '點選餐點開始訂餐';
     }
   }
 
@@ -783,14 +800,18 @@
           : '';
         return `
           <li class="call-row${checked ? ' is-checked' : ''}">
-            <input type="checkbox" class="call-checkbox" data-call-check="${escapeHtml(r.key)}" ${checked ? 'checked' : ''} aria-label="已唸 ${escapeHtml(title)}">
-            <div>
-              <div class="call-item-title">${escapeHtml(title)}</div>
-              ${notesHtml}
-              <div class="call-item-buyers">點餐人：${escapeHtml(r.buyers.join('、'))}</div>
-            </div>
-            <div class="call-qty">×${r.qty}</div>
-            <div class="call-subtotal">$${r.subtotal}</div>
+            <label class="call-row-label">
+              <input type="checkbox" class="call-checkbox" data-call-check="${escapeHtml(r.key)}" ${checked ? 'checked' : ''} aria-label="已唸 ${escapeHtml(title)}">
+              <span class="call-row-info">
+                <span class="call-item-title">${escapeHtml(title)}</span>
+                ${notesHtml}
+                <span class="call-item-buyers">點餐人：${escapeHtml(r.buyers.join('、'))}</span>
+              </span>
+              <span class="call-row-nums">
+                <span class="call-qty">×${r.qty}</span>
+                <span class="call-subtotal">$${r.subtotal}</span>
+              </span>
+            </label>
           </li>
         `;
       }).join('');
@@ -834,27 +855,27 @@
 
       return `
         <tr class="${order.paid ? 'is-paid' : ''}">
-          <td>
+          <td class="cell-person">
             <div class="person-name">${escapeHtml(order.staffName)}</div>
             <div class="person-time">${escapeHtml(formatClock(order.updatedAt))}</div>
           </td>
-          <td>
+          <td class="cell-items">
             <ul class="person-items-list">${itemsHtml}</ul>
             ${noteHtml}
           </td>
-          <td class="num"><strong>$${order.total}</strong></td>
-          <td>
+          <td class="cell-total num"><strong>$${order.total}</strong></td>
+          <td class="cell-method">
             <select class="method-select" data-change-method="${escapeHtml(order.id)}" aria-label="${escapeHtml(order.staffName)} 付款方式">
               <option value="現金" ${method === '現金' ? 'selected' : ''}>現金</option>
               <option value="轉帳/LINE Pay" ${method === '轉帳/LINE Pay' ? 'selected' : ''}>轉帳/LINE Pay</option>
             </select>
           </td>
-          <td>
+          <td class="cell-paid">
             <button type="button" class="pay-toggle-btn${order.paid ? ' is-paid' : ''}" data-toggle-paid="${escapeHtml(order.id)}">
               ${order.paid ? '已收款' : '未收款'}
             </button>
           </td>
-          <td>
+          <td class="cell-ops">
             <div class="row-ops">
               <button type="button" class="text-action" data-edit-order="${escapeHtml(order.id)}">編輯</button>
               <button type="button" class="text-action danger-text" data-delete-order="${escapeHtml(order.id)}">刪除</button>
@@ -895,8 +916,11 @@
     const name = state.staffName.trim();
     if (!name) {
       showToast('請先輸入你的姓名（可加上櫃位或樓層）');
-      el.staffNameInput.focus();
-      closeMobileCart();
+      if (state.mobileCartOpen && el.mobileCartNameInput) {
+        el.mobileCartNameInput.focus();
+      } else {
+        el.staffNameInput.focus();
+      }
       return;
     }
     const entries = getCartEntries();
@@ -1108,6 +1132,7 @@
     localStorage.setItem(STORAGE_KEYS.staffName, state.staffName);
     localStorage.setItem(STORAGE_KEYS.payMethod, state.payMethod);
     el.staffNameInput.value = state.staffName;
+    if (el.mobileCartNameInput) el.mobileCartNameInput.value = state.staffName;
     el.orderNoteInput.value = state.note;
     updateQuickNoteActiveState();
     updatePayMethodButtons();
@@ -1119,11 +1144,13 @@
   function openMobileCart() {
     state.mobileCartOpen = true;
     el.cartColumn.classList.add('is-open');
+    document.body.classList.add('sheet-open');
   }
 
   function closeMobileCart() {
     state.mobileCartOpen = false;
     el.cartColumn.classList.remove('is-open');
+    document.body.classList.remove('sheet-open');
   }
 
   // =========================================================================
@@ -1151,11 +1178,19 @@
     });
 
     // 姓名與搜尋
-    el.staffNameInput.addEventListener('input', e => {
+    const handleNameInput = e => {
       state.staffName = e.target.value;
       localStorage.setItem(STORAGE_KEYS.staffName, state.staffName);
+      if (e.target !== el.staffNameInput) el.staffNameInput.value = state.staffName;
+      if (el.mobileCartNameInput && e.target !== el.mobileCartNameInput) {
+        el.mobileCartNameInput.value = state.staffName;
+      }
       renderCart();
-    });
+    };
+    el.staffNameInput.addEventListener('input', handleNameInput);
+    if (el.mobileCartNameInput) {
+      el.mobileCartNameInput.addEventListener('input', handleNameInput);
+    }
 
     el.menuSearchInput.addEventListener('input', e => {
       state.searchQuery = e.target.value;
