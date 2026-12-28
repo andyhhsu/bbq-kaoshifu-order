@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BBQ 烤師傅 永吉店｜門市線上點餐系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a href="#order" class="brand-title" id="brandHome">
+          <span class="brand-stamp" aria-hidden="true">烤</span>
+          <span class="brand-text">BBQ 烤師傅 <span class="brand-branch">永吉店</span></span>
+        </a>
+        <div class="shop-phones" aria-label="訂餐電話">
+          <a href="tel:0227466632" class="phone-link">2746-6632</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <a href="tel:0227651493" class="phone-link">2765-1493</a>
+        </div>
+      </div>
+
+      <nav class="mode-switch" role="tablist" aria-label="切換頁面">
+        <button type="button" role="tab" id="tabOrder" class="mode-tab is-active" aria-selected="true" data-view="order">
+          我要點餐
+        </button>
+        <button type="button" role="tab" id="tabAdmin" class="mode-tab" aria-selected="false" data-view="admin">
+          訂餐總表 <span class="tab-count" id="navOrderCount">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== 門市人員點餐介面 ==================== -->
+    <section id="viewOrder" class="view-panel is-active" aria-labelledby="tabOrder">
+      <div class="order-layout">
+        <div class="menu-column">
+          <!-- 團次與狀態橫幅 -->
+          <div class="round-bar" id="roundBar">
+            <div class="round-bar-left">
+              <h1 class="page-title" id="orderRoundTitle">今日外送團</h1>
+              <p class="round-announcement" id="roundAnnouncement" hidden></p>
+              <p class="round-meta" id="syncStatusText">本機模式 · 點完可直接送出或複製到 LINE</p>
+            </div>
+            <div class="round-bar-right">
+              <button type="button" class="text-action" id="btnRepeatLastOrder" hidden>帶入上次餐點</button>
+              <button type="button" class="text-action" id="btnOpenSyncFromOrder">同步設定</button>
+            </div>
+          </div>
+
+          <div class="locked-notice" id="lockedNotice" hidden>
+            訂餐人員已鎖定本團訂單，目前無法新增或修改。如需加點請直接告知訂餐人員。
+          </div>
+
+          <!-- 訂餐者姓名列 -->
+          <div class="staff-bar">
+            <div class="field-group name-field">
+              <label for="staffNameInput" class="field-label">姓名（可加櫃位／樓層）</label>
+              <input
+                type="text"
+                id="staffNameInput"
+                class="text-input"
+                placeholder="例：小明 或 2F-小明"
+                autocomplete="name"
+                maxlength="24"
+              >
+            </div>
+            <div class="field-group search-field">
+              <label for="menuSearchInput" class="field-label">快速搜尋品項</label>
+              <input
+                type="search"
+                id="menuSearchInput"
+                class="text-input"
+                placeholder="搜尋菜名或盒蓋代號（如 G排、骰子牛、TG）"
+              >
+            </div>
+          </div>
+
+          <!-- 分類導覽列 -->
+          <div class="category-nav-wrap">
+            <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="餐點分類">
+              <button type="button" class="cat-tab is-active" data-cat="all" role="tab" aria-selected="true">全部品項</button>
+              <button type="button" class="cat-tab" data-cat="donburi" role="tab" aria-selected="false">燒烤丼飯</button>
+              <button type="button" class="cat-tab" data-cat="alacarte" role="tab" aria-selected="false">單點</button>
+              <button type="button" class="cat-tab" data-cat="soup" role="tab" aria-selected="false">湯類</button>
+              <button type="button" class="cat-tab" data-cat="spicy_skewers" role="tab" aria-selected="false">烤麻辣</button>
+              <button type="button" class="cat-tab" data-cat="sauce_skewers" role="tab" aria-selected="false">串燒烤物</button>
+            </div>
+          </div>
+
+          <!-- 菜單列表容器 -->
+          <div id="menuContainer" class="menu-container" aria-live="polite"></div>
+        </div>
+
+        <!-- 右側固定點餐單 (桌面) / 底部展開抽屜 (手機) -->
+        <aside class="cart-column" id="cartColumn" aria-label="我的點餐單">
+          <div class="cart-panel">
+            <div class="cart-header">
+              <div>
+                <h2 class="section-heading">我的點餐單</h2>
+                <p class="muted-note" id="cartStaffPreview">尚未填寫姓名</p>
+              </div>
+              <div class="cart-header-actions">
+                <button type="button" class="text-action" id="btnClearCart" hidden>清空</button>
+                <button type="button" class="close-btn mobile-only-close" id="btnCloseMobileCart" aria-label="關閉點餐單">×</button>
+              </div>
+            </div>
+
+            <div class="cart-items" id="cartItems">
+              <p class="empty-hint">請從左側菜單點選想吃的餐點。</p>
+            </div>
+
+            <div class="cart-note-box">
+              <label for="orderNoteInput" class="field-label">個人備註（選填）</label>
+              <input
+                type="text"
+                id="orderNoteInput"
+                class="text-input"
+                placeholder="例如：飯少、不要蔥、醬少"
+                maxlength="60"
+              >
+              <div class="quick-note-row" id="quickNoteRow" aria-label="常用備註"></div>
+              <div class="pay-method-row">
+                <span class="field-label">付款方式</span>
+                <div class="segmented-control small-seg" role="radiogroup" aria-label="選擇付款方式">
+                  <button type="button" class="seg-btn is-active" data-pay-method="現金" aria-checked="true">現金</button>
+                  <button type="button" class="seg-btn" data-pay-method="轉帳/LINE Pay" aria-checked="false">轉帳 / LINE Pay</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cart-summary">
+              <div class="summary-row">
+                <span>餐點數量</span>
+                <strong class="num" id="cartCount">0 份</strong>
+              </div>
+              <div class="summary-row total-row">
+                <span>小計金額</span>
+                <strong class="num total-price" id="cartTotal">$0</strong>
+              </div>
+            </div>
+
+            <div class="cart-actions">
+              <button type="button" class="btn-primary" id="btnSubmitOrder" disabled>送出我的點餐</button>
+              <button type="button" class="btn-secondary" id="btnCopyMyLine" disabled>複製 LINE 點餐格式</button>
+            </div>
+
+            <!-- 目前已送出紀錄快速區 -->
+            <div class="my-submitted-box" id="mySubmittedBox" hidden>
+              <div class="my-submitted-head">
+                <span id="mySubmittedLabel">你已送出本團點餐</span>
+                <button type="button" class="text-action" id="btnLoadMyOrder">載入修改</button>
+              </div>
+              <p class="muted-note" id="mySubmittedSummary"></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 手機版底部固定結帳列 -->
+      <div class="mobile-cart-bar" id="mobileCartBar">
+        <button type="button" class="mobile-cart-trigger" id="btnMobileCartToggle">
+          <span class="mobile-cart-meta">
+            <strong id="mobileCartCount">0 份</strong>
+            <span class="num mobile-cart-price" id="mobileCartTotal">$0</span>
+          </span>
+          <span class="mobile-cart-cta">查看點餐單並送出</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 訂餐人員總表介面 ==================== -->
+    <section id="viewAdmin" class="view-panel" aria-labelledby="tabAdmin" hidden>
+      <div class="admin-header">
+        <div>
+          <h1 class="page-title">訂餐人員總表</h1>
+          <p class="round-meta">
+            訂餐專線：
+            <a href="tel:0227466632" class="inline-tel">2746-6632</a> /
+            <a href="tel:0227651493" class="inline-tel">2765-1493</a>（永吉店）
+          </p>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="round-name-control">
+            <label for="roundNameInput" class="sr-only">團次名稱</label>
+            <input type="text" id="roundNameInput" class="text-input compact-input" placeholder="團次名稱">
+          </div>
+          <label class="lock-toggle">
+            <input type="checkbox" id="roundLockCheckbox">
+            <span>已截單鎖定</span>
+          </label>
+          <button type="button" class="btn-secondary compact-btn" id="btnNewRound">開新的一團</button>
+          <button type="button" class="btn-secondary compact-btn" id="btnCopyShareLink">複製點餐連結</button>
+          <button type="button" class="btn-secondary compact-btn" id="btnOpenImport">匯入 LINE</button>
+          <button type="button" class="btn-secondary compact-btn" id="btnOpenSync">雲端同步</button>
+          <button type="button" class="btn-secondary compact-btn" id="btnPrintSheet">列印</button>
+        </div>
+      </div>
+
+      <!-- 團次公告（截單時間／收款方式） -->
+      <div class="notice-editor-bar">
+        <label for="roundNoticeInput" class="field-label">團次公告（截單時間／收款資訊，會顯示在點餐頁上方）</label>
+        <input
+          type="text"
+          id="roundNoticeInput"
+          class="text-input"
+          placeholder="例：11:00 截單！請拿現金或 LINE Pay 給收銀台小美"
+          maxlength="100"
+        >
+      </div>
+
+      <!-- 關鍵統計條 -->
+      <div class="kpi-strip" aria-label="訂單總計">
+        <div class="kpi-cell">
+          <span class="kpi-label">點餐人數</span>
+          <strong class="kpi-value num" id="kpiPeople">0 人</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">總餐點數</span>
+          <strong class="kpi-value num" id="kpiItems">0 份</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">應付總金額</span>
+          <strong class="kpi-value num accent-num" id="kpiTotal">$0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">已收／待收款</span>
+          <strong class="kpi-value num" id="kpiPaid">$0 / 待收 $0</strong>
+          <span class="kpi-sub num" id="kpiPaidBreakdown">現金 $0 · 轉帳 $0</span>
+        </div>
+      </div>
+
+      <!-- 總表檢視切換 -->
+      <div class="admin-subnav">
+        <div class="segmented-control" role="tablist" aria-label="總表檢視方式">
+          <button type="button" role="tab" class="seg-btn is-active" data-admin-tab="call" aria-selected="true">
+            電話唸單彙總（依菜單順序）
+          </button>
+          <button type="button" role="tab" class="seg-btn" data-admin-tab="people" aria-selected="false">
+            人員明細與收款發餐
+          </button>
+        </div>
+        <div class="admin-sub-actions">
+          <button type="button" class="btn-primary compact-btn" id="btnCopyMasterOrder">複製電話叫餐清單</button>
+          <button type="button" class="text-action danger-text" id="btnClearAllOrders">清空本團</button>
+        </div>
+      </div>
+
+      <!-- 檢視 1：電話唸單彙總 -->
+      <div id="adminCallView" class="admin-section">
+        <div class="section-intro">
+          <p class="muted-note">依照紙本菜單順序自動加總並區分中／大碗；撥打電話時可直接勾選已唸過的品項，避免漏點或重複。</p>
+          <button type="button" class="text-action" id="btnResetCallChecks">重設唸單勾選</button>
+        </div>
+        <div id="callSummaryContainer" class="call-summary-container"></div>
+      </div>
+
+      <!-- 檢視 2：人員明細與收款發餐 -->
+      <div id="adminPeopleView" class="admin-section" hidden>
+        <div class="section-intro">
+          <p class="muted-note">附盒蓋記號（如 <code>TG</code>、<code>SV</code>、<code>几</code>、<code>牛</code>），餐點送達後可對照盒蓋快速發餐並記錄收款狀態。</p>
+          <div class="people-intro-actions">
+            <label class="lock-toggle compact-toggle">
+              <input type="checkbox" id="filterUnpaidOnly">
+              <span>只看未收款</span>
+            </label>
+            <button type="button" class="text-action" id="btnCopyPaymentSummary">複製收款對帳單</button>
+          </div>
+        </div>
+        <div id="peopleTableContainer" class="people-table-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 批次匯入 LINE 訊息視窗 ==================== -->
+  <dialog id="importDialog" class="modal-dialog" aria-labelledby="importDialogTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="importDialogTitle" class="section-heading">批次匯入 LINE 群組點餐</h2>
+        <button type="button" class="close-btn" data-close-dialog="importDialog" aria-label="關閉">×</button>
+      </div>
+      <p class="muted-note">
+        即使尚未設定雲端試算表，門市夥伴只要點「複製 LINE 點餐格式」貼到群組，訂餐人員將整段群組訊息貼進下方即可一鍵彙總。
+      </p>
+      <label for="importTextarea" class="field-label">貼上 LINE 群組訊息</label>
+      <textarea
+        id="importTextarea"
+        class="text-area"
+        rows="8"
+        placeholder="範例格式：&#10;【BBQ烤師傅】小明｜照燒烤G排飯(大)×1、日式海帶芽湯×1｜備註：飯少｜$179&#10;【BBQ烤師傅】小美｜招牌烤肉飯(中)×1、醬烤甜不辣串×2｜$189"
+      ></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close-dialog="importDialog">取消</button>
+        <button type="button" class="btn-primary" id="btnConfirmImport">解析並匯入總表</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== 雲端多人即時同步設定視窗 ==================== -->
+  <dialog id="syncDialog" class="modal-dialog" aria-labelledby="syncDialogTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="syncDialogTitle" class="section-heading">多人即時雲端同步（Google Sheets）</h2>
+        <button type="button" class="close-btn" data-close-dialog="syncDialog" aria-label="關閉">×</button>
+      </div>
+      <p class="muted-note">
+        貼上部署好的 Google Apps Script 網頁應用程式網址後，所有門市人員打開分享連結就能即時送單到同一份總表。留空則使用本機模式。
+      </p>
+      <div class="field-group">
+        <label for="syncApiUrlInput" class="field-label">Google Apps Script 網址（Web App URL）</label>
+        <input
+          type="url"
+          id="syncApiUrlInput"
+          class="text-input"
+          placeholder="https://script.google.com/macros/s/.../exec"
+        >
+      </div>
+      <div class="sync-steps">
+        <p class="sync-steps-title">快速啟用步驟（約 2 分鐘）</p>
+        <ol class="sync-steps-list">
+          <li>開啟一份新的 Google 試算表，點選「擴充功能 → Apps Script」。</li>
+          <li>將專案內的 <code>google-apps-script/Code.gs</code> 完整貼上並儲存。</li>
+          <li>點右上角「部署 → 新增部署作業 → 網頁應用程式」，權限選「所有人」。</li>
+          <li>複製產生的 <code>/exec</code> 網址貼回上方並儲存，接著點「複製點餐連結」傳到門市群組即可。</li>
+        </ol>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnRefreshCloud">立即重新同步</button>
+        <button type="button" class="btn-primary" id="btnSaveSync">儲存同步設定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 輕量提示吐司 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="menu-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
