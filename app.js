@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzsJJTR_rJG5dvMXkYLRm887NrYbom6c34nc5w3FqvCTxrrPOEyjD9E8nxkKcIG_kH1/exec';
+  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxlaLpag8TQQYFFHq5-AANVvHz-ULo6Kj37GIy0q0ViGQxeH37hzfdUl7PCrGztrlewtQ/exec';
 
   const STORAGE_KEYS = {
     state: 'bbq_kaoshifu_state_v1',
@@ -9,7 +9,7 @@
     payMethod: 'bbq_kaoshifu_pay_method_v1',
     lastOrder: 'bbq_kaoshifu_last_order_v1',
     callChecks: 'bbq_kaoshifu_call_checks_v1',
-    syncUrl: 'bbq_kaoshifu_sync_url_v1'
+    syncUrl: 'bbq_kaoshifu_sync_url_v2'
   };
 
   // 建立品項索引（ID 與菜名）
